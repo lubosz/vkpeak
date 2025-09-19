@@ -5,6 +5,12 @@
 #include <gpu.h>
 #include <mat.h>
 
+#if defined(ANDROID)
+#include <android_native_app_glue.h>
+#include <android/log.h>
+#endif
+
+
 static const char glsl_p1_data[] = R"(
 #version 450
 
@@ -3152,6 +3158,75 @@ static double vkpeak_copy(int device_id, int from_type, int to_type)
     return max_gbps;
 }
 
+#if defined(ANDROID)
+
+#define LOG_TAG "vkpeak"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+
+void android_main(android_app* state)
+{
+    (void) state;
+
+    ncnn::create_gpu_instance();
+
+    const int gpu_count = ncnn::get_gpu_count();
+    if (gpu_count == 0)
+    {
+        LOGE("No vulkan device");
+        return;
+    }
+
+    const int device_id = 0;
+    LOGI("device       = %s", ncnn::get_gpu_info(device_id).device_name());
+
+    LOGI("");
+    LOGI("fp32-scalar  = %.2f GFLOPS", vkpeak(device_id, 0, 0, 1));
+    LOGI("fp32-vec4    = %.2f GFLOPS", vkpeak(device_id, 0, 0, 4));
+
+    LOGI("");
+    LOGI("fp16-scalar  = %.2f GFLOPS", vkpeak(device_id, 0, 1, 1));
+    LOGI("fp16-vec4    = %.2f GFLOPS", vkpeak(device_id, 0, 1, 4));
+    LOGI("fp16-matrix  = %.2f GFLOPS", vkpeak(device_id, 1, 1, 256));
+
+    LOGI("");
+    LOGI("fp64-scalar  = %.2f GFLOPS", vkpeak(device_id, 2, 2, 1));
+    LOGI("fp64-vec4    = %.2f GFLOPS", vkpeak(device_id, 2, 2, 4));
+
+    LOGI("");
+    LOGI("int32-scalar = %.2f GIOPS", vkpeak(device_id, 3, 3, 1));
+    LOGI("int32-vec4   = %.2f GIOPS", vkpeak(device_id, 3, 3, 4));
+
+    LOGI("");
+    LOGI("int16-scalar = %.2f GIOPS", vkpeak(device_id, 3, 4, 1));
+    LOGI("int16-vec4   = %.2f GIOPS", vkpeak(device_id, 3, 4, 4));
+
+    LOGI("");
+    LOGI("int64-scalar = %.2f GIOPS", vkpeak(device_id, 5, 5, 1));
+    LOGI("int64-vec4   = %.2f GIOPS", vkpeak(device_id, 5, 5, 4));
+
+    LOGI("");
+    LOGI("int8-dotprod = %.2f GIOPS", vkpeak(device_id, 3, 6, 4));
+    LOGI("int8-matrix  = %.2f GIOPS", vkpeak(device_id, 3, 6, 256));
+
+    LOGI("");
+    LOGI("bf16-dotprod = %.2f GFLOPS", vkpeak(device_id, 0, 7, 4));
+    LOGI("bf16-matrix  = %.2f GFLOPS", vkpeak(device_id, 0, 7, 256));
+
+    LOGI("");
+    LOGI("fp8-matrix   = %.2f GFLOPS", vkpeak(device_id, 0, 8, 256));
+    LOGI("bf8-matrix   = %.2f GFLOPS", vkpeak(device_id, 0, 9, 256));
+
+    LOGI("");
+    LOGI("copy-h2h     = %.2f GBPS", vkpeak_copy(device_id, 0, 0));
+    LOGI("copy-h2d     = %.2f GBPS", vkpeak_copy(device_id, 0, 1));
+    LOGI("copy-d2h     = %.2f GBPS", vkpeak_copy(device_id, 1, 0));
+    LOGI("copy-d2d     = %.2f GBPS", vkpeak_copy(device_id, 1, 1));
+
+    ncnn::destroy_gpu_instance();
+}
+#else
+
 int main(int argc, char** argv)
 {
     if (argc != 2)
@@ -3253,3 +3328,4 @@ int main(int argc, char** argv)
 
     return 0;
 }
+#endif
