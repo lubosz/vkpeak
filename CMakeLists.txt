@@ -145,8 +145,19 @@ option(WITH_LAYER_inversespectrogram "" OFF)
 
 add_subdirectory(ncnn)
 
-add_executable(vkpeak vkpeak.cpp)
+if (NOT ANDROID)
+    add_executable(vkpeak vkpeak.cpp)
+    target_link_libraries(vkpeak ncnn)
+else()
+    # Build as Android native activity
+    add_library(native_app_glue STATIC
+            ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
+    set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -u ANativeActivity_onCreate")
+    add_library(vkpeak SHARED vkpeak.cpp)
+    target_include_directories(vkpeak PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue)
+    target_link_libraries(vkpeak PRIVATE ncnn android native_app_glue log)
+endif()
 
 set_target_properties(vkpeak PROPERTIES CXX_STANDARD 11)
 
-target_link_libraries(vkpeak ncnn)
+
