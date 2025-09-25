@@ -3258,7 +3258,25 @@ int main(int argc, char** argv)
         return -1;
     }
 
-    fprintf(stderr, "device       = %s\n", ncnn::get_gpu_info(device_id).device_name());
+    const ncnn::GpuInfo *gpu_info = &ncnn::get_gpu_info(device_id);
+
+    fprintf(stderr, "device       = %s\n", gpu_info->device_name());
+
+    printf("\n");
+    printf("fp16_storage              = %d\n", gpu_info->support_fp16_storage());
+    printf("fp16_arithmetic           = %d\n", gpu_info->support_fp16_arithmetic());
+    printf("int8_arithmetic           = %d\n", gpu_info->support_int8_arithmetic());
+    printf("cooperative_matrix        = %d\n", gpu_info->support_cooperative_matrix());
+    printf("VK_KHR_cooperative_matrix = %d\n", gpu_info->support_VK_KHR_cooperative_matrix());
+    printf("VK_NV_cooperative_matrix  = %d\n", gpu_info->support_VK_NV_cooperative_matrix());
+    printf("shader_fp64               = %d\n", gpu_info->physicalDevicefeatures().shaderFloat64);
+    printf("shader_int64              = %d\n", gpu_info->physicalDevicefeatures().shaderInt64);
+    printf("shader_int8_dotprod       = %d\n", gpu_info->queryShaderIntegerDotProductFeatures().shaderIntegerDotProduct);
+    printf("shader_bf16               = %d\n", gpu_info->queryShaderBfloat16Features().shaderBFloat16Type);
+    printf("shader_bf16_dotprod       = %d\n", gpu_info->queryShaderBfloat16Features().shaderBFloat16DotProduct);
+    printf("shader_bf16_matrix        = %d\n", gpu_info->queryShaderBfloat16Features().shaderBFloat16CooperativeMatrix);
+    printf("shader_fp8                = %d\n", gpu_info->queryShaderFloat8Features().shaderFloat8);
+    printf("shader_fp8_matrix         = %d\n", gpu_info->queryShaderFloat8Features().shaderFloat8CooperativeMatrix);
 
     // storage_type / arithmetic_type
     //      0 = fp32
